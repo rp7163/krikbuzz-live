@@ -30,7 +30,7 @@ No database to provision, no API key required. Open <http://localhost:8080>, you
 watching the demo match within two seconds.
 
 ```bash
-npm test             # 33 unit + contract + realtime tests (node:test)
+npm test             # 35 unit + contract + realtime + innings tests (node:test)
 npm run loadtest     # 50 concurrent fans, latency + reconnect drill
 npm run scaleout     # 2 hub instances sharing balls over Redis pub/sub
 ```
@@ -135,12 +135,13 @@ More detail, including the failure analysis at 100k fans: [docs/ARCHITECTURE.md]
 
 ## Verification (all runnable locally)
 
-**Test suite — 33/33**
+**Test suite — 35/35**
 
 ```
 # unit      11  overs / run rate / buckets / scoring / guardrails / moderation
 # contract  15  every endpoint in the problem statement, roles, locking, rate limit, 422
 # realtime   6  replay ordering, reconnect, 10-fan fan-out, <1s latency, chat push, over events
+# innings    3  innings close → AI summary + 3 highlights → teams swap → demo loop restarts
 ```
 
 **Load test — 50 concurrent fans**

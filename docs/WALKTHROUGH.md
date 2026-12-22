@@ -25,7 +25,7 @@ said they will ask.
    show the sequence numbers are contiguous across the outage.
 6. **Roles.** `admin@krikbuzz.dev` can `POST /simulate`; a fan gets 403. Show it in
    the terminal with two curls.
-7. **Engineering proof.** Terminal: `npm test` (33/33), then
+7. **Engineering proof.** Terminal: `npm test` (35/35), then
    `node scripts/loadtest.js --clients 50`, then `node scripts/verify-scaleout.js`
    (2 instances through Redis).
 

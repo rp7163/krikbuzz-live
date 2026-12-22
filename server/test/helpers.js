@@ -4,7 +4,7 @@ import os from 'node:os';
 import path from 'node:path';
 import crypto from 'node:crypto';
 
-export async function boot({ simEnabled = false } = {}) {
+export async function boot({ simEnabled = false, aiEnabled = false } = {}) {
   process.env.DB_PATH = path.join(os.tmpdir(), `krikbuzz-test-${crypto.randomUUID()}.sqlite`);
   process.env.JWT_SECRET = 'test-secret';
   process.env.SIM_ENABLED = String(simEnabled);
@@ -23,7 +23,7 @@ export async function boot({ simEnabled = false } = {}) {
   const server = http.createServer();
   const hub = createHub({ server, bus });
   hub.busName = bus.name;
-  const simulator = createSimulator({ hub, aiEnabled: false });
+  const simulator = createSimulator({ hub, aiEnabled });
   simulator.setupMatch();
   seedAdmin();
   server.on('request', createApp({ hub, simulator }));

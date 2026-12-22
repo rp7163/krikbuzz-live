@@ -256,6 +256,7 @@ ordering, and grounded AI — they are properties of the data model, not the dep
 | Domain units | `server/test/unit.test.js` | overs/run rate/bucket/scoring math, guardrail rejections, moderation rules |
 | Contract | `server/test/api.test.js` | every required endpoint, 401/403/404/409/422/429, role escalation blocked, scorecard equals the ball rows |
 | Realtime | `server/test/realtime.test.js` | history ordering, reconnect gap-freedom, 10-fan fan-out, <1s latency, chat push, over events |
+| Innings lifecycle | `server/test/innings.test.js` | innings closes → summary + 3 highlights → teams swap → demo loop restarts with increasing seq |
 | Load | `scripts/loadtest.js` | 50 concurrent fans + a reconnect drill with zero missing/duplicate balls |
 | Scale-out | `scripts/verify-scaleout.js` | cross-instance delivery through the Redis bus |
 
