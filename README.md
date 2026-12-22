@@ -16,6 +16,8 @@ numbers that exist in the database.
 |---|---|---|
 | ![ask](docs/screenshots/ask-the-match.png) | ![offline](docs/screenshots/offline-state.png) | ![reconnect](docs/screenshots/reconnect-replay.png) |
 
+<sub>Desktop layout: [docs/screenshots/desktop.png](docs/screenshots/desktop.png)</sub>
+
 ---
 
 ## Quick start (local)

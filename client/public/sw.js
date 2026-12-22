@@ -2,7 +2,7 @@
    - app shell: cache-first
    - scorecard/balls API: network-first, fall back to the last successful response
    - the WebSocket is never intercepted: on reconnect the client replays by seq */
-const VERSION = 'krikbuzz-v1';
+const VERSION = 'krikbuzz-v2';
 const SHELL = ['/', '/index.html', '/manifest.webmanifest', '/icon.svg'];
 
 self.addEventListener('install', (event) => {
@@ -32,6 +32,11 @@ self.addEventListener('fetch', (event) => {
   const url = new URL(request.url);
   if (url.pathname.startsWith('/ws')) return;
   if (url.origin !== self.location.origin) return;
+
+  // Never cache API responses the UI reads back after a write (predictions,
+  // leaderboard, chat). Only the scorecard/balls read paths are cacheable, and
+  // those are network-first. Everything else under /api goes straight to network.
+  if (url.pathname.startsWith('/api/') && !isCacheableApi(url)) return;
 
   if (isCacheableApi(url)) {
     event.respondWith(

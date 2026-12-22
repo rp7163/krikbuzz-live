@@ -9,6 +9,12 @@ export function createApp({ hub, simulator }) {
   app.use(cors({ origin: true, credentials: false }));
   app.use(express.json({ limit: '32kb' }));
 
+  // API responses are live data: never let a browser or proxy serve them stale.
+  app.use('/api', (_req, res, next) => {
+    res.set('Cache-Control', 'no-store');
+    next();
+  });
+
   // Contract: exactly { "status": "ok" }
   app.get('/api/health', (_req, res) => res.json({ status: 'ok' }));
 
