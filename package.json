@@ -1,0 +1,41 @@
+{
+  "name": "krikbuzz-live",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "Krikbuzz Live \u2014 realtime cricket match centre with AI commentary, predictions, chat and Ask-the-match",
+  "main": "server/src/index.js",
+  "engines": {
+    "node": ">=18.17"
+  },
+  "scripts": {
+    "start": "node server/src/index.js",
+    "dev:server": "node --watch server/src/index.js",
+    "dev:client": "npm --prefix client run dev",
+    "build": "npm --prefix client install --no-audit --no-fund && npm --prefix client run build",
+    "postinstall": "npm --prefix client install --no-audit --no-fund --silent || true",
+    "test": "node --test server/test/",
+    "test:contract": "node --test server/test/api.test.js",
+    "loadtest": "node scripts/loadtest.js",
+    "redis:dev": "node scripts/dev-redis.js",
+    "scaleout": "node scripts/verify-scaleout.js",
+    "verify": "node --test server/test/ && node scripts/loadtest.js --clients 50 --seconds 15"
+  },
+  "keywords": [
+    "cricket",
+    "realtime",
+    "websocket",
+    "ai",
+    "krikbuzz"
+  ],
+  "license": "MIT",
+  "dependencies": {
+    "bcryptjs": "^2.4.3",
+    "better-sqlite3": "^11.10.0",
+    "cors": "^2.8.5",
+    "dotenv": "^16.4.7",
+    "express": "^4.21.2",
+    "jsonwebtoken": "^9.0.2",
+    "ws": "^8.18.3"
+  }
+}
