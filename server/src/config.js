@@ -15,7 +15,7 @@ export const config = {
   dbPath: process.env.DB_PATH || path.join(root, 'data', 'krikbuzz.sqlite'),
   jwtSecret: process.env.JWT_SECRET || 'dev-only-secret-change-me',
   jwtTtl: process.env.JWT_TTL || '7d',
-  adminEmails: (process.env.ADMIN_EMAILS || 'admin@krikbuzz.dev')
+  adminEmails: (process.env.ADMIN_EMAILS || 'admin@krikbuzz.test')
     .split(',')
     .map((s) => s.trim().toLowerCase())
     .filter(Boolean),

@@ -40,7 +40,7 @@ npm run scaleout     # 2 hub instances sharing balls over Redis pub/sub
 **Dev mode** (hot reload): `npm run dev:server` in one terminal, `npm run dev:client` in
 another (Vite proxies `/api` and `/ws` to :8080).
 
-**Admin account** (seeded at boot): `admin@krikbuzz.dev` / `krikbuzz-admin`
+**Admin account** (seeded at boot): `admin@krikbuzz.test` / `krikbuzz-admin`
 (override with `ADMIN_EMAILS` / `ADMIN_PASSWORD`).
 
 ### Optional: turn on the LLM

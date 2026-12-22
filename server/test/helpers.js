@@ -8,7 +8,7 @@ export async function boot({ simEnabled = false, aiEnabled = false } = {}) {
   process.env.DB_PATH = path.join(os.tmpdir(), `krikbuzz-test-${crypto.randomUUID()}.sqlite`);
   process.env.JWT_SECRET = 'test-secret';
   process.env.SIM_ENABLED = String(simEnabled);
-  process.env.ADMIN_EMAILS = 'admin@test.dev';
+  process.env.ADMIN_EMAILS = 'admin@krikbuzz.test';
   process.env.ADMIN_PASSWORD = 'admin-password';
   process.env.LLM_PROVIDER = 'none'; // deterministic path only: no network in tests
 
@@ -54,7 +54,7 @@ export async function boot({ simEnabled = false, aiEnabled = false } = {}) {
   const signup = async (name = 'Fan One', email) => {
     const res = await api('/api/auth/signup', {
       method: 'POST',
-      body: { email: email || `${crypto.randomUUID()}@test.dev`, password: 'password123', name },
+      body: { email: email || `${crypto.randomUUID()}@krikbuzz.test`, password: 'password123', name },
     });
     return res;
   };

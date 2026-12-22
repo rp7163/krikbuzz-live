@@ -68,7 +68,7 @@ async function main() {
     REDIS_URL: `redis://127.0.0.1:${REDIS_PORT}`,
     JWT_SECRET: 'scaleout-secret',
     SIM_ENABLED: 'false',
-    ADMIN_EMAILS: 'admin@test.dev',
+    ADMIN_EMAILS: 'admin@krikbuzz.test',
     ADMIN_PASSWORD: 'admin-password',
     LLM_PROVIDER: 'none',
   };
@@ -89,7 +89,7 @@ async function main() {
   const login = await fetch(`http://127.0.0.1:${A}/api/auth/login`, {
     method: 'POST',
     headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email: 'admin@test.dev', password: 'admin-password' }),
+    body: JSON.stringify({ email: 'admin@krikbuzz.test', password: 'admin-password' }),
   }).then((r) => r.json());
 
   const tick = await fetch(`http://127.0.0.1:${A}/api/matches/demo/simulate`, {

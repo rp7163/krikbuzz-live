@@ -12,7 +12,7 @@ test.before(async () => {
   fan = await ctx.signup('Fan One');
   const login = await ctx.api('/api/auth/login', {
     method: 'POST',
-    body: { email: 'admin@test.dev', password: 'admin-password' },
+    body: { email: 'admin@krikbuzz.test', password: 'admin-password' },
   });
   admin = login.data;
 });
@@ -38,7 +38,7 @@ test('signup returns a bearer token and a fan user by default', async () => {
 test('a client cannot self-promote by sending role in the body', async () => {
   const res = await ctx.api('/api/auth/signup', {
     method: 'POST',
-    body: { email: 'sneaky@test.dev', password: 'password123', name: 'Sneaky', role: 'admin' },
+    body: { email: 'sneaky@krikbuzz.test', password: 'password123', name: 'Sneaky', role: 'admin' },
   });
   assert.equal(res.status, 201);
   assert.equal(res.data.user.role, 'fan');

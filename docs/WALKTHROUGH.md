@@ -23,7 +23,7 @@ said they will ask.
    Banner goes offline, socket drops. Turn it back on: "Back online — caught you up
    on N missed balls", and the feed continues with **no gap in `seq`**. Scroll to
    show the sequence numbers are contiguous across the outage.
-6. **Roles.** `admin@krikbuzz.dev` can `POST /simulate`; a fan gets 403. Show it in
+6. **Roles.** `admin@krikbuzz.test` can `POST /simulate`; a fan gets 403. Show it in
    the terminal with two curls.
 7. **Engineering proof.** Terminal: `npm test` (35/35), then
    `node scripts/loadtest.js --clients 50`, then `node scripts/verify-scaleout.js`

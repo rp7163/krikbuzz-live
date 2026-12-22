@@ -113,7 +113,7 @@ export function Auth({ onDone, onClose, initialMode = 'login' }) {
         </form>
 
         <p className="sheet__note">
-          Demo admin: <code>admin@krikbuzz.dev</code> / <code>krikbuzz-admin</code>
+          Demo admin: <code>admin@krikbuzz.test</code> / <code>krikbuzz-admin</code>
         </p>
       </div>
     </div>

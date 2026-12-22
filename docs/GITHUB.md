@@ -64,7 +64,7 @@ A fresh clone was tested end-to-end: `npm ci` → **35/35 tests pass** → `clie
 
 ## 3. Make the commits yours (author name on GitHub)
 
-Right now the author is `Krikbuzz Dev <dev@krikbuzz.dev>`, so the commits will not be
+Right now the author is `Krikbuzz Dev <dev@example.com>`, so the commits will not be
 attributed to your GitHub profile. Pick either:
 
 **Option A — set your identity and re-stamp all commits (recommended)**

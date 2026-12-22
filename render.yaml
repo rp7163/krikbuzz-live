@@ -20,7 +20,7 @@ services:
       - key: JWT_SECRET
         generateValue: true
       - key: ADMIN_EMAILS
-        value: admin@krikbuzz.dev
+        value: admin@krikbuzz.test
       - key: ADMIN_PASSWORD
         value: krikbuzz-admin
       - key: SIM_ENABLED
