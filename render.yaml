@@ -1,9 +1,3 @@
-# Render blueprint — one free web service that serves the API, the WebSocket hub
-# and the built client from the same origin (so WSS "just works").
-#
-#  1. Push this repo to GitHub
-#  2. Render → New → Blueprint → pick the repo
-#  3. Add GROQ_API_KEY (optional) when prompted, then Deploy
 services:
   - type: web
     name: krikbuzz-live
@@ -25,17 +19,7 @@ services:
         value: krikbuzz-admin
       - key: SIM_ENABLED
         value: "true"
-      - key: SIM_MIN_MS
-        value: "1600"
-      - key: SIM_MAX_MS
-        value: "2400"
-      - key: DB_PATH
-        value: /var/data/krikbuzz.sqlite
       - key: LLM_PROVIDER
         value: auto
       - key: GROQ_API_KEY
-        sync: false # paste your free key in the Render dashboard
-    disk:
-      name: krikbuzz-data
-      mountPath: /var/data
-      sizeGB: 1
+        sync: false
