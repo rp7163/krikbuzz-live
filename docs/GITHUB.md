@@ -34,7 +34,16 @@ worked in increments and fixed two real bugs they found. The last two commits ar
 especially valuable — they show you *found* a bug (stale service-worker cache) and a
 dependency lie, and fixed both.
 
-Only squash if your college/company explicitly demands a single commit — command in §9.
+### What GitHub will actually show you
+
+| Upload route | Commits on GitHub | Why |
+|---|---|---|
+| **Path B** (bundle + terminal) | **18 rows**, each with its message | the bundle carries the full history |
+| **Path A** (zip + drag & drop) | **1 row** — "Add files via upload" | a zip has no history; GitHub creates one commit for the upload |
+| `git init` + single commit (§9) | 1 row | history intentionally flattened |
+
+Both are legitimate. 18 is simply the version that documents how the work was built,
+which is what the engineering criterion looks at.
 
 ---
 
@@ -205,9 +214,15 @@ This sandbox is temporary. Two artifacts exist as backups:
 ```bash
 git clone krikbuzz-live.bundle krikbuzz-live
 cd krikbuzz-live
-git remote add origin https://github.com/<you>/krikbuzz-live.git
+git branch -M main                                  # the bundle restores a branch called master
+git remote set-url origin https://github.com/<you>/krikbuzz-live.git   # 'set-url', not 'add'
 git push -u origin main
 ```
+
+> Two gotchas, verified by simulating the push against a throwaway bare repo:
+> cloning a bundle already sets `origin` to the bundle file (so use `set-url`, not `add`),
+> and the restored branch is `master` (so push `main` only after `git branch -M main`,
+> otherwise git answers `src refspec main does not match any`).
 
 ---
 
@@ -232,7 +247,8 @@ Keep this as a last resort — it throws away the 16 commits you were scored on.
 | Error | Cause | Fix |
 |---|---|---|
 | `remote: Support for password authentication was removed` | you typed your account password | use a Personal Access Token (§5A) |
-| `error: remote origin already exists` | remote set twice | `git remote set-url origin https://github.com/<you>/krikbuzz-live.git` |
+| `error: remote origin already exists` | remote set twice, or you cloned the bundle (which sets `origin` to the bundle) | `git remote set-url origin https://github.com/<you>/krikbuzz-live.git` |
+| `src refspec main does not match any` after cloning the bundle | the bundle restores a `master` branch | `git branch -M main` then push |
 | `! [rejected] main -> main (fetch first)` | repo was created **with** a README | `git pull --rebase origin main` then push, or recreate the repo empty |
 | `! [rejected] ... (non-fast-forward)` | you pushed, then rewrote history (author rewrite) | `git push --force-with-lease` (safe: only your own branch) |
 | `src refspec main does not match any` | branch is still called `master` | `git branch -M main` then push |
