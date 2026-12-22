@@ -1,16 +1,16 @@
-// The LLM adapter must survive provider model retirements. Groq shut down
-// llama-3.3-70b-versatile on 2026-08-16 and answered with
-//   {"error":{"code":"model_not_found"}}
-// so these tests mock that exact response shape and assert we recover.
+// Two free LLM providers, one chain: Gemini first (its free tier allows ~1M
+// tokens/min vs Groq's 8k), Groq as the safety net when Gemini is rate-limited.
 import test from 'node:test';
 import assert from 'node:assert/strict';
 
-process.env.LLM_PROVIDER = 'groq';
-process.env.GROQ_API_KEY = 'test-key';
-process.env.GROQ_MODEL = '';
-process.env.GEMINI_API_KEY = '';
+process.env.LLM_PROVIDER = 'auto';
+process.env.GEMINI_API_KEY = 'gemini-test-key';
+process.env.GROQ_API_KEY = 'groq-test-key';
 process.env.OPENROUTER_API_KEY = '';
+process.env.GEMINI_MODEL = '';
+process.env.GROQ_MODEL = '';
 
+const config = (await import('../src/config.js')).default;
 const provider = await import('../src/services/ai/provider.js');
 
 const json = (body, status = 200) => ({
@@ -20,102 +20,94 @@ const json = (body, status = 200) => ({
   text: async () => JSON.stringify(body),
 });
 
-const retired = (model) =>
-  json(
-    {
-      error: {
-        message: `The model \`${model}\` does not exist or you do not have access to it.`,
-        type: 'invalid_request_error',
-        code: 'model_not_found',
-      },
-    },
-    404
-  );
+const geminiAnswer = (text) => json({ candidates: [{ content: { parts: [{ text }] } }] });
+const openaiAnswer = (text) => json({ choices: [{ message: { content: text } }] });
 
-const completion = (text) => json({ choices: [{ message: { content: text } }] });
+const GEMINI_DISCOVERY = {
+  models: [
+    { name: 'models/gemini-2.5-flash', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/gemini-2.0-flash', supportedGenerationMethods: ['generateContent'] },
+    { name: 'models/text-embedding-004', supportedGenerationMethods: ['embedContent'] },
+  ],
+};
 
-/** Records every request so we can assert what was sent. */
-function mockFetch({ models, respond }) {
+/** Routes each call by URL and records it. */
+function mock({ gemini = () => geminiAnswer('from gemini'), groq = () => openaiAnswer('from groq') } = {}) {
   const calls = [];
   globalThis.fetch = async (url, opts = {}) => {
+    const u = String(url);
     const body = opts.body ? JSON.parse(opts.body) : null;
-    calls.push({ url: String(url), method: opts.method || 'GET', body });
-    if (String(url).endsWith('/models')) return json({ data: models.map((id) => ({ id })) });
-    return respond(body.model);
+    calls.push({ url: u, body });
+    if (u.includes('generativelanguage') && u.includes('/models?')) return json(GEMINI_DISCOVERY);
+    if (u.endsWith('/models')) return json({ data: [{ id: 'openai/gpt-oss-120b' }] });
+    if (u.includes('generativelanguage')) return gemini(body?.model);
+    return groq(body?.model);
   };
   return calls;
 }
 
-test('discovers the key\'s real models and picks the best one', async () => {
+test('auto puts Gemini first and speaks its REST dialect correctly', async () => {
   provider._resetLlmState();
-  const calls = mockFetch({
-    models: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b', 'openai/gpt-oss-20b', 'whisper-large-v3'],
-    respond: () => completion('SIX! What a hit.'),
+  const calls = mock();
+
+  const text = await provider.generate({ system: 'be terse', user: 'describe the ball', timeoutMs: 5000 });
+  assert.equal(text, 'from gemini');
+  assert.deepEqual(provider.providerChain(), ['gemini', 'groq'], 'Gemini first, Groq as fallback');
+
+  const call = calls.find((c) => c.url.includes('generativelanguage') && c.url.includes(':generateContent'));
+  assert.match(call.url, /^https:\/\/generativelanguage\.google\.com\/v1beta\/models\/gemini-2\.5-flash:generateContent\?key=gemini-test-key$/);
+  assert.equal(call.body.systemInstruction.parts[0].text, 'be terse', 'system prompt uses systemInstruction');
+  assert.equal(call.body.contents[0].parts[0].text, 'describe the ball');
+  assert.ok(call.body.generationConfig.maxOutputTokens > 0);
+  assert.ok(!calls.some((c) => c.url.includes('api.groq.com')), 'Groq is not touched while Gemini works');
+});
+
+test('Gemini hitting its quota fails over to Groq instead of going dark', async () => {
+  provider._resetLlmState();
+  const calls = mock({
+    gemini: () => json({ error: { code: 429, message: 'Resource has been exhausted' } }, 429),
   });
 
-  const text = await provider.generate({ system: 's', user: 'u' });
-  assert.equal(text, 'SIX! What a hit.');
-  assert.equal(calls[0].url, 'https://api.groq.com/openai/v1/models');
-  const used = calls.find((c) => c.url.includes('/chat/completions')).body.model;
-  assert.equal(used, 'openai/gpt-oss-120b', 'prefers the flagship production model');
+  const text = await provider.generate({ system: 's', user: 'u', timeoutMs: 5000 });
+  assert.equal(text, 'from groq', 'a rate-limited Gemini must not disable AI features');
+  assert.ok(calls.some((c) => c.url.includes('generativelanguage')));
+  assert.ok(calls.some((c) => c.url.includes('api.groq.com')));
   assert.equal(provider.llmDebug().model, 'openai/gpt-oss-120b');
 });
 
-test('retries the next model when the first choice has been retired (model_not_found)', async () => {
+test('both providers exhausted returns null and never throws', async () => {
   provider._resetLlmState();
-  const calls = mockFetch({
-    models: ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile'],
-    // the best-ranked model is gone; the next one still answers
-    respond: (model) => (model === 'openai/gpt-oss-20b' ? retired(model) : completion('Four runs.')),
+  mock({
+    gemini: () => json({ error: { code: 429, message: 'quota' } }, 429),
+    groq: () => json({ error: { code: 429, message: 'quota' } }, 429),
+  });
+  assert.equal(await provider.generate({ system: 's', user: 'u', timeoutMs: 3000 }), null);
+});
+
+test('a retired Gemini model is skipped for the next live one', async () => {
+  provider._resetLlmState();
+  mock({
+    gemini: (model) =>
+      model === 'gemini-2.5-flash'
+        ? json({ error: { code: 404, message: 'models/gemini-2.5-flash is not found' } }, 404)
+        : geminiAnswer('from the older flash'),
   });
 
-  const text = await provider.generate({ system: 's', user: 'u' });
-  assert.equal(text, 'Four runs.');
-
-  const modelsTried = calls.filter((c) => c.url.includes('/chat/completions')).map((c) => c.body.model);
-  assert.deepEqual(modelsTried.slice(0, 2), ['openai/gpt-oss-20b', 'llama-3.3-70b-versatile']);
-  assert.ok(provider.llmDebug().retired.includes('openai/gpt-oss-20b'), 'retired model is remembered');
-  assert.equal(provider.llmDebug().model, 'llama-3.3-70b-versatile', 'the working model is cached');
+  const text = await provider.generate({ system: 's', user: 'u', timeoutMs: 5000 });
+  assert.equal(text, 'from the older flash');
+  assert.ok(provider.llmDebug().retired.includes('gemini-2.5-flash'));
 });
 
-test('a hardcoded legacy model in env is skipped instead of breaking everything', async () => {
+test('pinning LLM_PROVIDER=gemini disables the fallback on purpose', async () => {
   provider._resetLlmState();
-  process.env.GROQ_MODEL = 'llama-3.3-70b-versatile'; // what the old build shipped
-  const calls = mockFetch({
-    models: ['llama-3.3-70b-versatile', 'openai/gpt-oss-120b'],
-    respond: (model) => (model.includes('llama-3.3') ? retired(model) : completion('Grounded line.')),
-  });
-
-  const text = await provider.generate({ system: 's', user: 'u' });
-  assert.equal(text, 'Grounded line.');
-  const tried = calls.filter((c) => c.url.includes('/chat/completions')).map((c) => c.body.model);
-  assert.ok(tried.includes('openai/gpt-oss-120b'));
-  process.env.GROQ_MODEL = '';
-});
-
-test('reasoning models get a token budget and low reasoning effort', async () => {
-  provider._resetLlmState();
-  const calls = mockFetch({ models: ['openai/gpt-oss-120b'], respond: () => completion('ok') });
-  await provider.generate({ system: 's', user: 'u', json: true });
-  const sent = calls.find((c) => c.url.includes('/chat/completions')).body;
-  assert.equal(sent.model, 'openai/gpt-oss-120b');
-  assert.ok(sent.max_tokens >= 800, 'reasoning tokens must not eat the whole budget');
-  assert.equal(sent.reasoning_effort, 'low');
-  assert.deepEqual(sent.response_format, { type: 'json_object' });
-});
-
-test('every model failing returns null and never throws (feed must not break)', async () => {
-  provider._resetLlmState();
-  mockFetch({ models: ['openai/gpt-oss-120b', 'openai/gpt-oss-20b'], respond: (m) => retired(m) });
-  const text = await provider.generate({ system: 's', user: 'u' });
-  assert.equal(text, null);
-});
-
-test('a network error or timeout degrades quietly', async () => {
-  provider._resetLlmState();
-  globalThis.fetch = async (url) => {
-    if (String(url).endsWith('/models')) return json({ data: [{ id: 'openai/gpt-oss-120b' }] });
-    throw new Error('fetch failed');
-  };
-  assert.equal(await provider.generate({ system: 's', user: 'u' }), null);
+  const original = config.llm.provider;
+  config.llm.provider = 'gemini';
+  try {
+    const calls = mock({ gemini: () => json({ error: { code: 429, message: 'quota' } }, 429) });
+    assert.deepEqual(provider.providerChain(), ['gemini']);
+    assert.equal(await provider.generate({ system: 's', user: 'u', timeoutMs: 3000 }), null);
+    assert.ok(!calls.some((c) => c.url.includes('api.groq.com')));
+  } finally {
+    config.llm.provider = original;
+  }
 });

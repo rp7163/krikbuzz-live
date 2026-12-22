@@ -244,6 +244,8 @@ export function createSimulator({ hub, aiEnabled = true }) {
         requestCommentary(ball, {
           onReady: (seq, text) =>
             hub.broadcast({ type: 'commentary', matchId: match.id, seq, text, source: 'ai' }),
+          // don't spend free-tier LLM quota on an empty stadium
+          isWatched: () => (hub.stats?.().connections || 0) > 0,
         });
       }
 

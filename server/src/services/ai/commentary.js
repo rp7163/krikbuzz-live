@@ -9,6 +9,14 @@ import { setCommentary } from '../store.js';
 
 const pick = (arr, seed) => arr[Math.abs(seed) % arr.length];
 
+// Quota governor: a free key allows a few hundred calls a day, but the simulator
+// bowls ~30 balls a minute. Uncapped, the daily budget dies in minutes and every
+// AI surface degrades to templates, so spend calls only when a fan is watching.
+const AI_MIN_GAP_MS = Number(process.env.AI_COMMENTARY_GAP_MS || 6000);
+const AI_COOLDOWN_MS = Number(process.env.AI_COMMENTARY_COOLDOWN_MS || 90000);
+let lastCallAt = 0;
+let coolDownUntil = 0;
+
 export function templateCommentary(ball) {
   const seed = ball.seq * 7 + ball.innings * 13;
   const who = ball.batter;
@@ -91,11 +99,21 @@ export function isAiEnabled() {
  * Fire-and-forget AI commentary. `onReady(seq, text)` broadcasts the upgrade.
  * A failure here can never block or break ball delivery.
  */
-export function requestCommentary(ball, { onReady } = {}) {
+export function requestCommentary(ball, { onReady, isWatched } = {}) {
   if (!llmEnabled()) return;
+  const now = Date.now();
+  if (now < coolDownUntil) return;              // recent failure: don't hammer the provider
+  if (isWatched && !isWatched()) return;        // nobody watching: bank the free quota
+  if (now - lastCallAt < AI_MIN_GAP_MS) return; // pace to stay under the rate limit
+  lastCallAt = now;
+
   const facts = JSON.parse(ballPrompt(ball));
-  generate({ system: SYSTEM, user: ballPrompt(ball), timeoutMs: 2500 })
+  generate({ system: SYSTEM, user: ballPrompt(ball), timeoutMs: 8000 })
     .then((raw) => {
+      if (!raw) {
+        coolDownUntil = Date.now() + AI_COOLDOWN_MS;
+        return;
+      }
       const text = cleanLine(raw);
       if (!text || looksLikeRefusalOrLeak(text) || text.length > 160) return;
       if (!isGrounded(text, { ...facts, runs_total: ball.runs, seq: ball.seq })) {
