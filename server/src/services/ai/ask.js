@@ -132,7 +132,8 @@ Return strict JSON: {"answer": "...", "canAnswer": true|false}.
 Rules:
 1. Never state a number that is not literally in the fact sheet. No estimating, no rounding, no extrapolation.
 2. If the fact sheet cannot answer the question, return {"answer":"","canAnswer":false}.
-3. Max 40 words. No preamble, no markdown.`;
+3. Max 40 words. No preamble, no markdown.
+4. Always answer in a full sentence that names the player or team the number refers to. Never reply with a bare number or a bare name.`;
 
 export function deterministicAnswer(question, facts) {
   const q = String(question || '');
