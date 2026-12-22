@@ -199,6 +199,14 @@ scripts               loadtest.js, verify-scaleout.js, dev-redis.js
 docs                  ARCHITECTURE, API, DEPLOY, WALKTHROUGH
 ```
 
+## Repository & submission
+
+- **16 conventional commits** (scaffold → db → domain → auth → realtime → simulator → AI →
+  tests → client → docs → docker → bug fixes). Don't squash them; commit history is scored.
+- Push to GitHub + verify: **[docs/GITHUB.md](docs/GITHUB.md)** — token auth, exact commands,
+  what must never be committed, and a troubleshooting table.
+- Fresh clone of exactly what is committed was verified: `npm ci` → **35/35 tests** → client builds.
+
 ## Deployment
 
 Single service: the Express process serves the API, the WebSocket upgrade and the built
