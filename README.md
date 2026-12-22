@@ -5,9 +5,8 @@ WebSocket fan-out with gap-free reconnect replay, over-by-over predictions with 
 leaderboard, moderated fan chat, and AI commentary / "Ask the match" that can only say
 numbers that exist in the database.
 
-> **Live demo:** `https://<your-service>.onrender.com` ← replace this with your real URL after deploying
-> ([docs/DEPLOY.md](docs/DEPLOY.md), 5 minutes, free tier, no credit card).
-> **Always-live match id:** `demo` (a new ball every ~2s, loops forever).
+> **Live demo:** `https://krikbuzz-live-pwsf.onrender.com` 
+> (a new ball every ~2s, loops forever).
 
 | Live feed | Predictions | Chat + moderation |
 |---|---|---|
@@ -218,8 +217,6 @@ Docker: `docker build -t krikbuzz . && docker run -p 8080:8080 krikbuzz`.
 
 ## Honest limitations
 
-- The demo uses **SQLite** — perfect for one free-tier instance, and the query layer is flat
-  enough to port to Postgres; the write path is already a single transaction.
 - Free-tier hosts **sleep** (Render: 15 idle minutes, ~1 minute to wake) and offer **no
   persistent disk**, so the SQLite file is wiped on restart — accounts and predictions reset,
   while the demo match simply restarts from 0/0. The simulator is wall-clock-driven and rebuilds
