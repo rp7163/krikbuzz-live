@@ -33,11 +33,11 @@ export const config = {
   llm: {
     provider: (process.env.LLM_PROVIDER || 'auto').toLowerCase(), // auto|gemini|groq|openrouter|none
     geminiKey: process.env.GEMINI_API_KEY || '',
-    geminiModel: process.env.GEMINI_MODEL || 'gemini-2.0-flash',
+    geminiModel: process.env.GEMINI_MODEL || '',
     groqKey: process.env.GROQ_API_KEY || '',
-    groqModel: process.env.GROQ_MODEL || 'llama-3.3-70b-versatile',
+    groqModel: process.env.GROQ_MODEL || '',
     openrouterKey: process.env.OPENROUTER_API_KEY || '',
-    openrouterModel: process.env.OPENROUTER_MODEL || 'google/gemma-2-9b-it:free',
+    openrouterModel: process.env.OPENROUTER_MODEL || '',
     timeoutMs: num(process.env.LLM_TIMEOUT_MS, 2500),
     moderateTimeoutMs: num(process.env.LLM_MODERATE_TIMEOUT_MS, 1200),
   },

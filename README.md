@@ -5,7 +5,8 @@ WebSocket fan-out with gap-free reconnect replay, over-by-over predictions with 
 leaderboard, moderated fan chat, and AI commentary / "Ask the match" that can only say
 numbers that exist in the database.
 
-> **Live demo:** `https://<your-service>.onrender.com` — see [docs/DEPLOY.md](docs/DEPLOY.md) (5 minutes, free tier).
+> **Live demo:** `https://<your-service>.onrender.com` ← replace this with your real URL after deploying
+> ([docs/DEPLOY.md](docs/DEPLOY.md), 5 minutes, free tier, no credit card).
 > **Always-live match id:** `demo` (a new ball every ~2s, loops forever).
 
 | Live feed | Predictions | Chat + moderation |
@@ -211,22 +212,20 @@ docs                  ARCHITECTURE, API, DEPLOY, WALKTHROUGH
 
 Single service: the Express process serves the API, the WebSocket upgrade and the built
 client on one origin, so WSS needs no CORS or proxy gymnastics. `render.yaml` is a working
-blueprint (free plan, 1 GB disk for SQLite). Step-by-step: [docs/DEPLOY.md](docs/DEPLOY.md).
+blueprint for Render's **free** plan (which has no persistent disk, so SQLite restarts empty —
+fine for a demo). Step-by-step: [docs/DEPLOY.md](docs/DEPLOY.md).
 Docker: `docker build -t krikbuzz . && docker run -p 8080:8080 krikbuzz`.
 
 ## Honest limitations
 
 - The demo uses **SQLite** — perfect for one free-tier instance, and the query layer is flat
   enough to port to Postgres; the write path is already a single transaction.
-- Free-tier hosts **sleep**. The simulator is wall-clock-driven and rebuilds its state from
-  the database, so a wake-up resumes the match instead of corrupting it (users just see the
-  ball they missed replayed on reconnect).
+- Free-tier hosts **sleep** (Render: 15 idle minutes, ~1 minute to wake) and offer **no
+  persistent disk**, so the SQLite file is wiped on restart — accounts and predictions reset,
+  while the demo match simply restarts from 0/0. The simulator is wall-clock-driven and rebuilds
+  from the database, so a wake-up never corrupts state.
 - **Wicket notifications** use the local Notification API (works while the tab/app is
   backgrounded). True Web Push needs VAPID keys and a subscription store — deliberately out
   of scope, and easy to add later.
 - Without an LLM key the AI surfaces fall back to deterministic templates. The guardrails,
   the API shape and the UX are identical either way.
-
-## License
-
-MIT — see [LICENSE](LICENSE).
